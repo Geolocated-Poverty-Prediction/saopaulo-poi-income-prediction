@@ -1,0 +1,103 @@
+"""Shared configuration for the Poverty_preds pipeline.
+
+Single source of truth for the global seed, the São Paulo municipality
+code, canonical data paths, and the `CD_SETOR` key-normalization helper.
+Every stage in `scripts/` should import from here rather than hardcoding
+these values. See `CLAUDE.md` (Methodological invariants #5) and
+`docs/methodology.md` for context.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Union
+
+import pandas as pd
+
+# --------------------------------------------------------------------------
+# Seeds
+# --------------------------------------------------------------------------
+
+# Single global seed — reuse for numpy, sklearn, lightgbm, pycaret, etc.
+# Never introduce a second ad-hoc seed elsewhere; import this one.
+SEED: int = 20260417
+
+# --------------------------------------------------------------------------
+# Study area
+# --------------------------------------------------------------------------
+
+# IBGE municipality code for the city of São Paulo.
+# Used wherever the census CSV is filtered to the SP-city universe
+# (~26,625 sectors).
+CENSUS_MUNI_CODE: int = 3550308
+
+# --------------------------------------------------------------------------
+# Canonical paths
+# --------------------------------------------------------------------------
+
+# Resolve once, relative to this file.
+REPO_ROOT: Path = Path(__file__).resolve().parents[1]
+
+# Raw inputs
+CENSUS_CSV: Path = (
+    REPO_ROOT / "data" / "income_sp_census_2022.csv"
+)
+POI_RAW_DIR: Path = REPO_ROOT / "data" / "google_sp_sampled"
+
+# Processed outputs
+PROCESSED_DIR: Path = REPO_ROOT / "data" / "processed"
+FEATURES_DIR: Path = PROCESSED_DIR / "features"
+SPATIAL_DIR: Path = PROCESSED_DIR / "spatial"
+
+# Figures — subdirectories by purpose so the folder stays navigable.
+# `FIGURES_DIR` itself remains the root for any quick one-off output;
+# scripts should write to the appropriate sub-bucket.
+FIGURES_DIR: Path = REPO_ROOT / "figures"
+FIGURES_OVERVIEW_DIR: Path = FIGURES_DIR / "overview"   # city-wide summary maps
+FIGURES_STAGE03_DIR: Path = FIGURES_DIR / "stage03"     # spatial split diagnostics
+FIGURES_STAGE04_DIR: Path = FIGURES_DIR / "stage04"     # decomposition diagnostics
+FIGURES_STAGE05_DIR: Path = FIGURES_DIR / "stage05"     # modelling diagnostics + paper figures
+FIGURES_EDA_DIR: Path = FIGURES_DIR / "eda"             # exploratory / sensitivity analyses
+
+# --------------------------------------------------------------------------
+# Key normalization
+# --------------------------------------------------------------------------
+
+# Generic Google `types` tokens that carry no category signal.
+# Stage 02 excludes these when inferring a missing `primary_type`.
+GENERIC_POI_TYPES: frozenset[str] = frozenset({"point_of_interest", "establishment"})
+
+
+def normalize_cd_setor(
+    s: Union[pd.Series, str],
+) -> Union[pd.Series, str]:
+    """Strip the leading ``S`` from census ``CD_SETOR`` values.
+
+    The census CSV stores ``CD_SETOR`` as ``S`` + 15-digit IBGE code
+    (e.g., ``S355030805000001``) while POI tables use the bare 15-digit
+    form (e.g., ``355030805000001``). A raw join returns 0 rows. Use
+    this helper wherever the two are joined.
+
+    Parameters
+    ----------
+    s : pandas.Series or str
+        Either a Series of ``CD_SETOR`` strings or a single value.
+
+    Returns
+    -------
+    pandas.Series or str
+        Same type as the input, with any leading ``S`` removed.
+
+    Examples
+    --------
+    >>> normalize_cd_setor("S355030805000001")
+    '355030805000001'
+    >>> import pandas as pd
+    >>> normalize_cd_setor(pd.Series(["S355030805000001", "355030805000002"]))
+    0    355030805000001
+    1    355030805000002
+    dtype: object
+    """
+    if isinstance(s, pd.Series):
+        return s.astype(str).str.lstrip("S")
+    return str(s).lstrip("S")

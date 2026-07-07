@@ -1,0 +1,35 @@
+# ---- secrets ----
+.env
+.env.local
+.env.*.local
+
+# ---- OS / editor ----
+.DS_Store
+*.swp
+*~
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+
+# ---- generated figures (reproducible from the pipeline) ----
+figures/
+
+# ---- generated model / decomposition outputs (reproducible) ----
+data/processed/models/
+data/processed/features/*_embeddings*.csv
+
+# ---- generated spatial splits (reproducible; keep the prebuilt holdout) ----
+data/processed/spatial/trainval/
+data/processed/spatial/stripecv/
+
+# Note: the two source data files are intentionally committed so the
+# pipeline runs end-to-end from the count embeddings:
+#   data/processed/features/sector_poi_type_counts.csv
+#   data/income_sp_census_2022.csv
+#   data/processed/spatial/holdout/   (prebuilt held-out split)

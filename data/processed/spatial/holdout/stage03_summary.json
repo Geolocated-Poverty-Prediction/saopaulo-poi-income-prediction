@@ -1,0 +1,235 @@
+{
+  "seed": 20260417,
+  "scenario": "E",
+  "scenario_description": "15 stripes at 15\u00b0 tilt (held-out: idx 3+11) + 3 km buffer (stripes counter-example \u2014 same buffer as C, stripe geometry instead of chunks)",
+  "strategy": "stripes",
+  "params": {
+    "held_out_fraction": 0.15,
+    "n_quadrants_per_side": null,
+    "n_stripes": 15,
+    "n_held_stripes": 2,
+    "held_out_stripe_indices": [
+      3,
+      11
+    ],
+    "stripe_angle_deg": 15.0,
+    "buffer_km": 3.0,
+    "k_folds": 5,
+    "block_size_km": 6.0,
+    "rotation_angles_deg": [
+      0.0,
+      22.5,
+      45.0,
+      67.5
+    ]
+  },
+  "counts": {
+    "total_sectors": 26625,
+    "held_out": 3550,
+    "buffer_zone": 10701,
+    "train_cv_pool": 12374,
+    "train_cv_pool_pct": 46.48
+  },
+  "held_out_chunks": null,
+  "held_out_stripes": [
+    {
+      "stripe_index": 0,
+      "proj_min_m": 7015222.689182142,
+      "proj_max_m": 7039343.6867841445,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 1,
+      "proj_min_m": 7039343.6867841445,
+      "proj_max_m": 7044288.957475474,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 2,
+      "proj_min_m": 7044288.957475474,
+      "proj_max_m": 7046124.522463428,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 3,
+      "proj_min_m": 7046124.522463428,
+      "proj_max_m": 7047716.881694049,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": true
+    },
+    {
+      "stripe_index": 4,
+      "proj_min_m": 7047716.881694049,
+      "proj_max_m": 7049469.652645693,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 5,
+      "proj_min_m": 7049469.652645693,
+      "proj_max_m": 7050893.882943079,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 6,
+      "proj_min_m": 7050893.882943079,
+      "proj_max_m": 7052305.788584302,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 7,
+      "proj_min_m": 7052305.788584302,
+      "proj_max_m": 7053951.488862217,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 8,
+      "proj_min_m": 7053951.488862217,
+      "proj_max_m": 7055207.265841714,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 9,
+      "proj_min_m": 7055207.265841714,
+      "proj_max_m": 7056449.641057538,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 10,
+      "proj_min_m": 7056449.641057538,
+      "proj_max_m": 7057876.637513996,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 11,
+      "proj_min_m": 7057876.637513996,
+      "proj_max_m": 7059583.800265175,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": true
+    },
+    {
+      "stripe_index": 12,
+      "proj_min_m": 7059583.800265175,
+      "proj_max_m": 7063382.620807727,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 13,
+      "proj_min_m": 7063382.620807727,
+      "proj_max_m": 7066712.227107694,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    },
+    {
+      "stripe_index": 14,
+      "proj_min_m": 7066712.227107694,
+      "proj_max_m": 7076179.954616785,
+      "stripe_angle_deg": 15.0,
+      "n_sectors": 1775,
+      "is_held_out": false
+    }
+  ],
+  "income_representativeness_check": {
+    "performed": true,
+    "primary_metric": "max abs % deviation across quantiles 5..99",
+    "max_abs_pct_bias": 5.17,
+    "pct_bias_per_quantile": {
+      "q05": -2.03,
+      "q10": -2.42,
+      "q25": 0.76,
+      "q50": -2.65,
+      "q75": 3.53,
+      "q90": 1.43,
+      "q95": -5.17,
+      "q99": -4.31
+    },
+    "practical_threshold_pct": 10.0,
+    "passes_practical": true,
+    "secondary_ks_d": 0.051625830626233604,
+    "secondary_ks_pvalue": 7.865939939364809e-07,
+    "ks_info_threshold": 0.1
+  },
+  "bias_gate_attempts": [
+    {
+      "attempt": 0,
+      "rng_source": "primary (no re-roll for stripes)",
+      "max_abs_pct_bias": 5.17,
+      "passes": true
+    }
+  ],
+  "bias_gate_max_attempts": 21,
+  "perimeter_feature_overlap": {
+    "n_held_perimeter": 791,
+    "n_held_total": 3550,
+    "mean_overlap_pct": 10.097,
+    "median_nn_dist_km": 3.143,
+    "query_radius_km": 2.0,
+    "definition": "Mean two-disk lens-area overlap between each held-out sector's 2 km POI query disk and its nearest train/CV sector's query disk, restricted to held-out sectors that share a polygon boundary with a buffer-zone sector. See assign_spatial_folds.perimeter_feature_overlap."
+  },
+  "rotated_blocks": {
+    "rot0": {
+      "n_blocks": 53,
+      "fold_sizes": {
+        "0": 2565,
+        "1": 2486,
+        "2": 2465,
+        "3": 2372,
+        "4": 2486
+      }
+    },
+    "rot22": {
+      "n_blocks": 52,
+      "fold_sizes": {
+        "0": 2694,
+        "1": 2465,
+        "2": 2418,
+        "3": 2408,
+        "4": 2389
+      }
+    },
+    "rot45": {
+      "n_blocks": 57,
+      "fold_sizes": {
+        "0": 2584,
+        "1": 2484,
+        "2": 2428,
+        "3": 2447,
+        "4": 2431
+      }
+    },
+    "rot67": {
+      "n_blocks": 55,
+      "fold_sizes": {
+        "0": 2553,
+        "1": 2542,
+        "2": 2487,
+        "3": 2510,
+        "4": 2282
+      }
+    }
+  }
+}
