@@ -240,9 +240,10 @@ def plot_combined_components(
     feature-space structure, pass `mask_held_out=True` and held-out
     chunks will render grey.
 
-    For PCA, sector scores are signed; we plot **|score|** so the
-    intensity reads as "how strongly activated" regardless of sign.
-    For NMF, scores are already non-negative.
+    For PCA, sector scores are signed and are mapped with their sign on a
+    diverging colour scale centred at 0 (symmetric limits at the 99th
+    percentile of |score|). For NMF, scores are non-negative and use a
+    sequential scale from 0.
     """
     n_top = len(top_idx)
 

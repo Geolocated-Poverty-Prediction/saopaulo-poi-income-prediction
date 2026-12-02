@@ -96,13 +96,13 @@ DEFAULT_FOLDS = list(range(5))
 # "is linear regression enough?" and "which ensemble" questions
 # without spending compute on models that never finished as finalists
 # in the legacy sweep. Heavier models (svm, mlp, catboost) are slow at
-# ~15k × 25 and have never been part of the default set.
+# this size (~10k training sectors × up to 386 features) and have never
+# been part of the default set.
 #
-# `xgboost` requires the `xgboost` package to be installed (see
-# docs/reproducibility.md). If unavailable in the current env, PyCaret
-# raises a clear "Estimator xgboost not available" error per fold and
-# the loop continues; install xgboost or drop it from --models if you
-# want to skip it cleanly.
+# `xgboost` requires the `xgboost` package (listed in environment.yml).
+# If a model cannot be fit, the fold's other models are still written
+# and the run then stops with an error (see run_one_fold), so a missing
+# package can no longer shrink the sweep silently.
 DEFAULT_MODELS = "ridge,br,rf,et,gbr,lightgbm,xgboost"
 
 # Per-model determinism kwargs — PyCaret's `create_model` forwards these

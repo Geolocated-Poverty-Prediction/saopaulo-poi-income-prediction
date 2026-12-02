@@ -16,7 +16,7 @@ Methodological notes:
   - No fitting step: this is pure aggregation, so no train/test
     leakage to worry about at this stage.
   - Rows are deduplicated on (place_id, sector_id) before counting,
-    per the note in docs/data_dictionary.md that a POI near a
+    because a POI near a
     boundary can appear multiple times in a single sector's results.
 
 Primary-type inference:
@@ -171,8 +171,8 @@ def build_sector_features(
     Pivot POIs to one row per sector, with one count column per
     primary_type and an `n_pois` total column.
 
-    Deduplicates on (place_id, sector_id) first, per the convention
-    in docs/data_dictionary.md.
+    Deduplicates on (place_id, sector_id) first, since overlapping
+    queries can return the same place more than once for a sector.
     """
     before = len(pois)
     pois = pois.drop_duplicates(subset=["place_id", "sector_id"])

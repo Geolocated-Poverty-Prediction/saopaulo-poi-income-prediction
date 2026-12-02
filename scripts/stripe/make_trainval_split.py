@@ -3,13 +3,14 @@
 
 Replaces cross-validation with ONE train/val split used only for K/model
 selection. The held-out test set is unchanged. The validation set is a
-single contiguous 15° stripe (~20% of the pool) — matching the held-out
-stripe geometry — chosen to be the most income-representative of the five
-candidate stripes (lowest `max_abs_pct_bias`).
+single contiguous stripe (~20% of the pool) at angle `--angle`, chosen to
+be the most income-representative of the five candidate stripes (lowest
+`max_abs_pct_bias`). The paper uses --angle 20: at the held-out stripes'
+15° the best candidate has ~49% bias.
 
 Method:
-  * Cut the training pool into 5 equal-count 15° stripes (same projection
-    as the held-out stripes).
+  * Cut the training pool into 5 equal-count stripes at `--angle` (same
+    projection formula as the held-out stripes).
   * For each candidate stripe compute `max_abs_pct_bias` (max
     |val_q / pool_q - 1| x100 over quantiles 5,10,25,50,75,90,95,99) —
     the income-representativeness gate metric — and pick the lowest-bias
@@ -130,7 +131,7 @@ def main() -> int:
         "rotation_column": "fold_rot0", "label_map": {"0": "val", "1": "train"},
         "max_abs_pct_bias": float(round(bias, 3)),
         "pct_bias_per_quantile": per_q, "buffer_m": 0,
-        "note": "Val = single contiguous 15° stripe (~20%), the most "
+        "note": f"Val = single contiguous {angle:g}° stripe (~20%), the most "
                 "income-representative of 5 candidate stripes; no buffer. "
                 "Run Stage 04/05 with --rotation 0 --fold 0 (val=fold 0).",
         "derived_from": "holdout (held-out + buffer identical)",

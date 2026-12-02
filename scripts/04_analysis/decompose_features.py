@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Stage 04 — decompose POI features per spatial CV fold.
+Stage 04 — decompose POI features per train/validation split.
 
-Per `docs/methodology.md` Stage 03 invariants, every fit-then-transform
-step must be fit on the training fold only. This script implements that
+Every fit-then-transform step is fit on the training sectors only;
+validation, held-out and buffer sectors are only transformed. This script implements that
 for the decomposition methods we compare in Stage 05:
 
   PCA  — log1p(counts) → PCA(K)
@@ -16,8 +16,8 @@ the additive-parts interpretation. See `pre_transform` for details.
 For each (split, method, K, rotation, fold) combination the script
 produces a per-sector feature table:
 
-  CD_SETOR, role,       comp_0, comp_1, ..., comp_{K-1}, n_pois, log_n_pois
-                        (role ∈ {train, val, held_out})
+  CD_SETOR, role, comp_0, comp_1, ..., comp_{K-1}
+                  (role ∈ {train, val, held_out, buffer})
 
 Outputs land at:
 
@@ -26,7 +26,7 @@ Outputs land at:
     rot{angle}_fold{k}_summary.json explained variance / loss / etc.
 
 Usage:
-  # Full Stage 04 sweep — both splits, all methods, K grid 5/10/15/20
+  # Full Stage 04 sweep — trainval split, all methods, K grid 5/10/15/20/50
   python scripts/04_analysis/decompose_features.py
 
   # Single-K smoke test
