@@ -13,6 +13,7 @@ dependencies:
   - contextily>=1.6,<2.0
   - requests>=2.28,<3.0
   - lightgbm>=4.0,<5.0
+  - xgboost>=2.0,<4.0
   - pip
   - pip:
       - pycaret>=3.3,<4.0
