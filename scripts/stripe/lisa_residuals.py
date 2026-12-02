@@ -27,6 +27,19 @@ reported ``p_sim`` follows PySAL's convention: the count of permuted
 I_i at least as extreme as observed, folded to the smaller tail, as
 (count + 1) / (n_permutations + 1).
 
+Significance. ``p_sim`` is one-tailed in whichever direction the observed
+I_i falls, so ``p_sim < 0.05`` is effectively a two-sided test at 0.10;
+on pure noise it flags about 10% of sectors. With one test per held-out
+sector (n=3,550) that inflates the cluster map further. Sectors are
+therefore classified on a two-sided p (2 x p_sim, capped at 1) with a
+Benjamini-Hochberg false-discovery-rate correction across all held-out
+sectors: at the default alpha=0.05, at most 5% of the sectors labelled as
+clusters or outliers are expected to be false. ``--correction none``
+reproduces the uncorrected PySAL-style labels for comparison. The default
+9,999 permutations give a p floor of 0.0001, fine enough for the FDR step
+to separate sectors (at 999 the floor of 0.001 is coarse relative to the
+BH threshold alpha / n = 1.4e-5 for the smallest p).
+
 Neighbour draws are with replacement from the other n-1 sectors. At
 n=3,550 and k=8 this is indistinguishable from PySAL's
 without-replacement draw and keeps the test vectorised.
@@ -152,10 +165,30 @@ def local_morans_i(
     return I, lag, (larger + 1.0) / (n_perm + 1.0)
 
 
-def classify(z: np.ndarray, lag: np.ndarray, p: np.ndarray, alpha: float) -> np.ndarray:
+def two_sided(p_sim: np.ndarray) -> np.ndarray:
+    """Two-sided permutation p from PySAL's folded one-tailed p_sim."""
+    return np.minimum(1.0, 2.0 * p_sim)
+
+
+def bh_adjust(p: np.ndarray) -> np.ndarray:
+    """Benjamini-Hochberg adjusted p-values (q-values).
+
+    q_(i) = min over j >= i of (m / j) * p_(j), capped at 1, returned in
+    the input order. A sector is significant at FDR level alpha iff
+    q <= alpha, which is the BH step-up rule p_(k) <= (k / m) * alpha.
+    """
+    m = len(p)
+    order = np.argsort(p)
+    scaled = p[order] * m / np.arange(1, m + 1)
+    q_sorted = np.minimum.accumulate(scaled[::-1])[::-1]
+    q = np.empty(m)
+    q[order] = np.minimum(q_sorted, 1.0)
+    return q
+
+
+def classify(z: np.ndarray, lag: np.ndarray, sig: np.ndarray) -> np.ndarray:
     """Quadrant label, with non-significant sectors collapsed to one class."""
     out = np.full(len(z), "not significant", dtype=object)
-    sig = p < alpha
     out[sig & (z > 0) & (lag > 0)] = "HH over-prediction cluster"
     out[sig & (z < 0) & (lag < 0)] = "LL under-prediction cluster"
     out[sig & (z > 0) & (lag < 0)] = "HL over-prediction outlier"
@@ -219,7 +252,7 @@ def load_geometry() -> gpd.GeoDataFrame:
 
 
 def make_figure(gdf: gpd.GeoDataFrame, held: gpd.GeoDataFrame, path: Path,
-                label: str) -> None:
+                label: str, sig_label: str) -> None:
     """LISA cluster map on the conventional diverging palette."""
     fig, ax = plt.subplots(figsize=(7.5, 8))
     gdf.plot(ax=ax, color=CITY_FILL, linewidth=0, edgecolor="none")
@@ -233,7 +266,7 @@ def make_figure(gdf: gpd.GeoDataFrame, held: gpd.GeoDataFrame, path: Path,
     ax.set_axis_off()
     ax.set_title(
         f"Held-out residual clusters, {label}\n"
-        "(LISA, 8-NN weights, conditional permutation, p < 0.05)",
+        f"(LISA, 8-NN weights, conditional permutation, {sig_label})",
         fontsize=10,
     )
     handles = [
@@ -256,10 +289,15 @@ def main() -> int:
     )
     ap.add_argument("--k", type=int, default=8,
                     help="number of nearest neighbours (default 8)")
-    ap.add_argument("--n-permutations", type=int, default=999,
-                    help="conditional-permutation replicates (default 999)")
+    ap.add_argument("--n-permutations", type=int, default=9999,
+                    help="conditional-permutation replicates (default 9999)")
     ap.add_argument("--alpha", type=float, default=0.05,
-                    help="significance level for cluster labels (default 0.05)")
+                    help="FDR level (or plain p cutoff with --correction "
+                         "none) for cluster labels (default 0.05)")
+    ap.add_argument("--correction", choices=("fdr", "none"), default="fdr",
+                    help="fdr (default): two-sided p, Benjamini-Hochberg "
+                         "across held-out sectors. none: PySAL-style "
+                         "p_sim < alpha, uncorrected")
     ap.add_argument("--method", default=None,
                     help="restrict to a method (raw/pca/nmf); default is the "
                          "top held-out finalist")
@@ -300,10 +338,20 @@ def main() -> int:
     held["lisa_I"] = I
     held["lisa_lag"] = lag
     held["lisa_p_sim"] = p
-    held["lisa_class"] = classify(z, lag, p, args.alpha)
+    held["lisa_p_two_sided"] = two_sided(p)
+    held["lisa_q_fdr"] = bh_adjust(held["lisa_p_two_sided"].to_numpy())
+    if args.correction == "fdr":
+        sig = held["lisa_q_fdr"].to_numpy() <= args.alpha
+        sig_label = f"two-sided, BH FDR {args.alpha:g}"
+    else:
+        sig = p < args.alpha
+        sig_label = f"p_sim < {args.alpha:g}, uncorrected"
+    held["lisa_class"] = classify(z, lag, sig)
+    print(f"  significance: {sig_label}; {int(sig.sum()):,} of {len(held):,} "
+          f"sectors significant ({sig.mean() * 100:.1f}%)")
 
     cols = ["CD_SETOR", "key", "residual", "lisa_I", "lisa_lag", "lisa_p_sim",
-            "lisa_class", "income_pc", "n_pois", "dist_centre_km", "lat_band"]
+            "lisa_p_two_sided", "lisa_q_fdr", "lisa_class", "income_pc", "n_pois", "dist_centre_km", "lat_band"]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     held[cols].to_csv(OUT, index=False)
 
@@ -320,12 +368,12 @@ def main() -> int:
     summary_path = Path(str(OUT).replace("lisa_residuals", "lisa_summary"))
     summary.to_csv(summary_path, index=False)
 
-    print(f"\n=== Held-out residual clusters ({label}) ===")
+    print(f"\n=== Held-out residual clusters ({label}; {sig_label}) ===")
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(summary.to_string(index=False, float_format=lambda v: f"{v:,.2f}"))
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    make_figure(gdf, held, FIG_OUT, label)
+    make_figure(gdf, held, FIG_OUT, label, sig_label)
 
     print(f"\n[stripe] wrote {OUT}")
     print(f"[stripe] wrote {summary_path}")

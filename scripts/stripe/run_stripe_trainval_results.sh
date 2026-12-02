@@ -64,10 +64,10 @@ ST_POOL="stage05_pool_predictions_trainval.csv" \
 ST_FIG_OUT="pred_residual_panel_trainval.png" \
 python scripts/stripe/pred_residual_panel.py
 
-echo "=== 8/10  Local Moran's I (LISA) on held-out residuals ==="
+echo "=== 8/10  Local Moran's I (LISA) on held-out residuals, FDR-corrected ==="
 ST_LISA_OUT="stage05_lisa_residuals_trainval.csv" \
 ST_FIG_OUT="lisa_residuals_trainval.png" \
-python scripts/stripe/lisa_residuals.py --n-permutations 999
+python scripts/stripe/lisa_residuals.py --n-permutations 9999 --correction fdr
 
 echo "=== 9/10  Figure 5 panels (a-d): observed / predicted / ARE / LISA ==="
 ST_LISA="stage05_lisa_residuals_trainval.csv" ST_SPLITDIR="holdout" \
