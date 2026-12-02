@@ -297,6 +297,7 @@ def run_one_fold(
         )
 
     rows = []
+    failed: list[str] = []
     for model_id in models:
         kwargs = DETERMINISTIC_KWARGS.get(model_id, {})
         t0 = time.time()
@@ -308,8 +309,8 @@ def run_one_fold(
                     **kwargs,
                 )
         except Exception as exc:
-            if verbose:
-                print(f"    {model_id}: failed to fit ({type(exc).__name__}: {exc})")
+            print(f"    {model_id}: failed to fit ({type(exc).__name__}: {exc})")
+            failed.append(f"{model_id} ({type(exc).__name__}: {exc})")
             continue
         fit_seconds = time.time() - t0
 
@@ -360,6 +361,12 @@ def run_one_fold(
         out_df.to_csv(out_path, index=False)
         if verbose:
             print(f"    wrote {out_path}")
+    # Successful rows are written above so a re-run with --resume only
+    # refits the failures; but a missing model must not pass silently, or
+    # the sweep reports fewer configurations than the paper describes.
+    if failed:
+        raise RuntimeError(f"{len(failed)} model(s) failed to fit: "
+                           + "; ".join(failed))
     return out_df
 
 
@@ -419,6 +426,7 @@ def main() -> int:
     print(f"  SEED:      {SEED}\n")
 
     fold_idx = 0
+    failures: list[str] = []
     for split in splits:
         for method in methods:
             for k in _k_values_for(method):
@@ -433,7 +441,12 @@ def main() -> int:
                                          resume=args.resume)
                         except Exception as exc:
                             print(f"    !! fold failed: {type(exc).__name__}: {exc}")
+                            failures.append(f"{split}/{method}/K={k}/rot{rot}/fold{fold}")
                             continue
+    if failures:
+        # Non-zero exit so `set -euo pipefail` in the run scripts stops here.
+        print(f"\n[Stage 05] {len(failures)} fold-run(s) incomplete: {failures}")
+        return 1
     return 0
 
 

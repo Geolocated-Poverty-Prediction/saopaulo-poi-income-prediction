@@ -48,6 +48,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import NMF, PCA
+from sklearn.exceptions import ConvergenceWarning
 
 _REPO_ROOT_PATH = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT_PATH) not in sys.path:
@@ -55,6 +56,7 @@ if str(_REPO_ROOT_PATH) not in sys.path:
 
 from scripts.config import (  # noqa: E402
     FEATURES_DIR,
+    NMF_MAX_ITER,
     PROCESSED_DIR,
     SEED,
     SPATIAL_DIR,
@@ -138,7 +140,7 @@ def fit_decomposition(method: str, X_train: np.ndarray, k: int, seed: int = SEED
     if method == "pca":
         d = PCA(n_components=k, random_state=seed)
     elif method == "nmf":
-        d = NMF(n_components=k, init="nndsvd", max_iter=200,
+        d = NMF(n_components=k, init="nndsvd", max_iter=NMF_MAX_ITER,
                 random_state=seed)
     elif method == "raw":
         # No fitting — pass log1p(counts) straight through. k must equal
@@ -146,9 +148,15 @@ def fit_decomposition(method: str, X_train: np.ndarray, k: int, seed: int = SEED
         return _Identity(n_features=X_train.shape[1])
     else:
         raise ValueError(f"unknown method: {method}")
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         d.fit(X_train)
+    if any(issubclass(w.category, ConvergenceWarning) for w in caught):
+        raise RuntimeError(
+            f"{method.upper()} K={k} did not converge within "
+            f"max_iter={getattr(d, 'max_iter', '?')}; raise NMF_MAX_ITER "
+            f"in scripts/config.py"
+        )
     return d
 
 

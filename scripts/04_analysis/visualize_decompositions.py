@@ -36,6 +36,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from shapely import wkt as swkt
 from sklearn.decomposition import NMF, PCA
+from sklearn.exceptions import ConvergenceWarning
 from wordcloud import WordCloud
 
 # 5 distinct hues — one per component slot. Chosen for max visual separation
@@ -75,6 +76,7 @@ from scripts.config import (  # noqa: E402
     CENSUS_MUNI_CODE,
     FEATURES_DIR,
     FIGURES_STAGE04_DIR,
+    NMF_MAX_ITER,
     SEED,
     SPATIAL_DIR,
     normalize_cd_setor,
@@ -139,14 +141,20 @@ def fit_one_method(method: str, X_train_log: np.ndarray, X_train_raw: np.ndarray
     changed 2026-05-15 from log1p).
     """
     print(f"  fitting {method.upper()}...", flush=True)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        if method == "pca":
-            return PCA(n_components=k, random_state=SEED).fit(X_train_log)
-        if method == "nmf":
-            X_train_sqrt = np.sqrt(X_train_raw.astype(np.float64))
-            return NMF(n_components=k, init="nndsvd", max_iter=200,
-                       random_state=SEED).fit(X_train_sqrt)
+    if method == "pca":
+        return PCA(n_components=k, random_state=SEED).fit(X_train_log)
+    if method == "nmf":
+        X_train_sqrt = np.sqrt(X_train_raw.astype(np.float64))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            d = NMF(n_components=k, init="nndsvd", max_iter=NMF_MAX_ITER,
+                    random_state=SEED).fit(X_train_sqrt)
+        if any(issubclass(w.category, ConvergenceWarning) for w in caught):
+            raise RuntimeError(
+                f"NMF K={k} did not converge within max_iter={NMF_MAX_ITER}; "
+                f"raise NMF_MAX_ITER in scripts/config.py"
+            )
+        return d
     raise ValueError(f"unknown method: {method}")
 
 
