@@ -23,6 +23,16 @@ import pandas as pd
 SEED: int = 20260417
 
 # --------------------------------------------------------------------------
+# Decomposition
+# --------------------------------------------------------------------------
+
+# NMF iteration ceiling, shared by the modelling fitter and the Fig 7/8
+# visualiser. sklearn's default (200) stopped every K short of convergence
+# on this matrix; on the full 12,374-sector pool, K=5..50 converge in
+# 442-1,268 iterations. Non-convergence is an error, not a silenced warning.
+NMF_MAX_ITER: int = 5000
+
+# --------------------------------------------------------------------------
 # Study area
 # --------------------------------------------------------------------------
 
