@@ -24,6 +24,8 @@ decomposition, a model sweep, and held-out evaluation.
 | Model sweep | `scripts/05_modeling/train_and_compare.py` | PyCaret sweep: 7 regressors × 11 feature configs. |
 | Aggregate + finalists | `scripts/stripe/aggregate_stripecv.py`, `final_holdout.py` | Score by validation R², tune finalists, refit, score on held-out test. |
 | Held-out results | `scripts/stripe/dump_predictions.py`, `bootstrap_ci.py`, `moran_residuals.py` | Per-sector predictions, marginal bootstrap 95% CIs, Moran's I on residuals. |
+| Geography of error | `scripts/stripe/lisa_residuals.py`, `obs_pred_error_lisa_panels.py` | Local Moran's I (LISA) cluster classes and summary; Figure 5 panels (a)–(d). |
+| Held-out coverage | `scripts/03_splits/check_holdout_coverage.py` | Held-out share by latitude band and income quintile (Table S7). |
 | Figures | `scripts/stripe/fig_*.py`, `*_panel.py`, `*_triptych.py`; `scripts/eda/plot_*.py` | Split maps (Fig 3), income distribution (Fig 2), city maps (Fig 1), held-out performance, residual maps. |
 
 `docs/anchor_poi_types.csv` lists the 47 anchor POI types (Table 2).
