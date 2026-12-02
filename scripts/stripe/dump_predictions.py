@@ -21,6 +21,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -37,6 +38,9 @@ _spec.loader.exec_module(_dump)
 MODELS_DIR = PROCESSED_DIR / "models"
 HELD = MODELS_DIR / "stage05_holdout_results_stripe.csv"
 OUT = MODELS_DIR / "stage05_holdout_predictions_stripe.csv"
+# Max allowed gap between the R² of the dumped predictions and the
+# holdout_r2 that final_holdout.py recorded for the same finalist.
+R2_TOL = 1e-4
 COLS = ["split", "method", "k", "model", "tuned",
         "CD_SETOR", "y_true_log", "y_pred_log"]
 
@@ -72,6 +76,16 @@ def main() -> int:
         t0 = time.time()
         df = _dump.predict_one("holdout", row.method, int(row.k), row.model,
                                tuned_params=tp, include_pool=with_pool)
+        held_rows = df[df["subset"] == "held_out"] if with_pool else df
+        yt = held_rows["y_true_log"].to_numpy()
+        yp = held_rows["y_pred_log"].to_numpy()
+        r2_dump = 1.0 - np.sum((yp - yt) ** 2) / np.sum((yt - yt.mean()) ** 2)
+        if abs(r2_dump - row.holdout_r2) > R2_TOL:
+            raise RuntimeError(
+                f"{tag}: dumped predictions give R²={r2_dump:.6f} but "
+                f"{held_path.name} records holdout_r2={row.holdout_r2:.6f}; "
+                f"the refit does not reproduce the scored model"
+            )
         df["split"] = "holdout"
         df["method"] = row.method
         df["k"] = int(row.k)

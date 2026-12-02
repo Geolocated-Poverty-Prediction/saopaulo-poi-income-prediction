@@ -101,11 +101,16 @@ def _parse_tuned_params(raw: object) -> dict:
     s = str(raw).strip()
     if not s or s == "{}":
         return {}
+    # A cell that is present but unparseable must not fall back to default
+    # hyperparameters: the dumped predictions would then come from a
+    # different model than the one whose metrics were reported.
     try:
         parsed = ast.literal_eval(s)
-    except (ValueError, SyntaxError):
-        return {}
-    return parsed if isinstance(parsed, dict) else {}
+    except (ValueError, SyntaxError) as exc:
+        raise ValueError(f"cannot parse tuned_params cell {s!r}: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError(f"tuned_params cell is not a dict: {s!r}")
+    return parsed
 
 
 def predict_one(
