@@ -8,7 +8,11 @@ Two-panel held-out diagnostic:
 Uses the EXACT dumped held-out predictions
 (stage05_holdout_predictions_stripe.csv) — no refit, so the points are
 the true tuned-finalist predictions (numpy/pandas/matplotlib only).
-This figure shows the held-out set only — the honest test-set view.
+The held-out points are the honest test-set view. If ST_POOL names the
+training-pool predictions (dump_predictions.py --pool-out), those are
+overlaid too, labelled in-sample: they are the refit model's predictions
+on the very sectors it was fit on, so they sit closer to y = x than any
+out-of-sample prediction would.
 
 By default uses the top held-out finalist; override with --method/--k/--model.
 
@@ -127,7 +131,8 @@ def main() -> int:
         handles.append(
             Line2D([], [], marker="o", linestyle="None", color="#1f77b4",
                    markersize=9, alpha=0.6, markeredgecolor="none",
-                   label=f"Training  (n={len(y_train):,}, $R^2$={r2_train:+.3f})"))
+                   label=f"Training, in-sample\n(n={len(y_train):,}, "
+                         f"$R^2$={r2_train:+.3f})"))
     handles += [
         Line2D([], [], marker="o", linestyle="None", color="#d62728",
                markersize=9, alpha=0.8, markeredgecolor="white", markeredgewidth=0.3,
