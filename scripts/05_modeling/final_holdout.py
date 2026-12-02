@@ -174,7 +174,13 @@ def _build_pool_and_holdout_features(
         f"feature output and the census CSV."
     )
 
-    feature_cols = comp_cols + ["n_pois", "log_n_pois"]
+    # `n_pois` / `log_n_pois` are deliberately NOT model features. Stage 01's
+    # 60-POI-per-sector cap makes n_pois near-constant (median 57, std 3.4), so
+    # it encodes extraction coverage, not POI density. Stage 04 and Stage 05
+    # dropped both on 2026-05-15; this path kept appending them, which meant
+    # selection ran on K features while held-out scoring ran on K+2. Fixed
+    # 2026-12-01 so both stages see the same feature space.
+    feature_cols = comp_cols
     refit_cd_setor = pool_df["CD_SETOR"].values  # aligned w/ refit_df rows
     return (
         pool_df[feature_cols + ["log_income"]].copy(),
