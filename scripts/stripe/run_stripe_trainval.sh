@@ -3,9 +3,10 @@
 # Stripe-based single train/val split — model/K selection.
 #
 # Replaces cross-validation with ONE representativeness-optimised 80/20
-# train/val split (stratified by income decile, lowest income-quantile
-# bias; no spatial buffer). Used only for K/model selection; the held-out
-# test set is byte-identical to holdout.
+# train/val split: the validation set is a single contiguous 20° stripe,
+# the lowest income-quantile bias of five equal-count candidates; no
+# spatial buffer separates it from train. Used only for model/K selection
+# and tuning; the held-out test set is byte-identical to holdout.
 #
 # Everything writes under the `trainval` tag / *_trainval filenames.
 # The committed holdout held-out split is NOT modified.

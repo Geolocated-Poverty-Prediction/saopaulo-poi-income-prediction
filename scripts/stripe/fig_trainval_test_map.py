@@ -5,14 +5,15 @@ Combines the held-out file (test stripes + 3 km buffer) with the single
 80/20 train/val split (trainval) to show every sector's role:
   * test   — held-out stripes (idx 3 & 11)
   * buffer — non-held-out sectors within 3 km of the test stripes
-  * val    — 20% representativeness-stratified validation sample
-  * train  — the remaining 80%
-Train and val are interspersed by design (stratified random, no spatial
-separation), so val appears speckled within train.
+  * val    — one contiguous validation stripe (~20% of the pool), the
+             most income-representative of five candidate stripes
+             (make_trainval_split.py); no buffer separates it from train
+  * train  — the remaining ~80% of the pool
+Legend counts are computed from the split files, not hard-coded.
 
 Output:
   figures/stripe/trainval_test_map.png   (on-screen preview)
-  figures/stripe/trainval_test_map_E.tiff  (JHDC / T&F submission)
+  figures/stripe/trainval_test_map.tiff  (submission TIFF)
 
 The TIFF is written LZW-compressed, RGB, at 600 dpi — the T&F minimum
 for combination art (map tone + legend text).
@@ -80,13 +81,14 @@ def main() -> int:
             sub.plot(ax=ax, color=COLOURS[r], linewidth=0, aspect=None)
     ax.set_aspect("equal")
     ax.axis("off")
-    LEGEND_LABELS = {
-        "buffer": "Buffer zone sectors (n= 10,701)",
-        "train": "Train sectors (n=9,899)",
-        "val": "Validation sectors (n=2,475)",
-        "test": "Held-out sectors (n=3,550)",
+    LEGEND_NAMES = {
+        "buffer": "Buffer zone sectors",
+        "train": "Train sectors",
+        "val": "Validation sectors",
+        "test": "Held-out sectors",
     }
-    handles = [Patch(facecolor=COLOURS[r], label=LEGEND_LABELS[r])
+    handles = [Patch(facecolor=COLOURS[r],
+                     label=f"{LEGEND_NAMES[r]} (n={counts.get(r, 0):,})")
                for r in ORDER]
     ax.legend(handles=handles, loc="upper left",
               bbox_to_anchor=(1.02, 1.0), fontsize=11, frameon=True,

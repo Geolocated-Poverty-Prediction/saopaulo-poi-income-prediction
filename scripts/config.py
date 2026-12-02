@@ -1,10 +1,10 @@
-"""Shared configuration for the Poverty_preds pipeline.
+"""Shared configuration for the São Paulo POI-income pipeline.
 
 Single source of truth for the global seed, the São Paulo municipality
-code, canonical data paths, and the `CD_SETOR` key-normalization helper.
-Every stage in `scripts/` should import from here rather than hardcoding
-these values. See `CLAUDE.md` (Methodological invariants #5) and
-`docs/methodology.md` for context.
+code, canonical data paths, shared decomposition settings, and the
+`CD_SETOR` key-normalization helper. Every stage in `scripts/` should
+import from here rather than hardcoding these values. See README.md and
+docs/DATA.md for the pipeline and data provenance.
 """
 
 from __future__ import annotations

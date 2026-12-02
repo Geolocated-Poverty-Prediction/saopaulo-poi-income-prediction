@@ -82,7 +82,7 @@ from scripts.config import (  # noqa: E402  (import-after-sys.path)
 )
 
 # ---------------------------------------------------------------------------
-# Constants — the single source of truth is docs/methodology.md.
+# Constants
 # ---------------------------------------------------------------------------
 
 HELD_OUT_FRACTION = 0.15
@@ -97,6 +97,12 @@ SPLITS = {
           # Explicit indices: south + north spread across the city so the
           # held-out pair doesn't depend on a SEED-derived random draw
           # happening to cluster. 0 = southernmost stripe, 14 = northernmost.
+          # Provenance: these indices and the 15° angle were selected by
+          # re-rolling stripe draws against the income-bias gate in an
+          # earlier exploratory stage, then fixed here so the split is
+          # deterministic. This script therefore records a single
+          # accepted attempt (see stage03_summary.json) rather than the
+          # re-roll search itself.
           # Stripes 1-13 are the well-populated middle bands; 0 and 14 are
           # anomalous edge bands with sparse sectors, so we avoid them.
           "held_out_stripe_indices": (3, 11),

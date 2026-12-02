@@ -20,8 +20,13 @@ __pycache__/
 # ---- generated figures (reproducible from the pipeline) ----
 figures/
 
+# ---- run logs (run_stripe_trainval*.sh) ----
+logs/
+logs.log
+
 # ---- generated model / decomposition outputs (reproducible) ----
 data/processed/models/
+data/processed/decompositions/
 data/processed/features/*_embeddings*.csv
 
 # ---- generated spatial splits (reproducible; keep the prebuilt holdout) ----

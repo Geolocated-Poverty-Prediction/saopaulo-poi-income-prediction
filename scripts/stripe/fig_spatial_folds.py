@@ -9,7 +9,7 @@ spatial structure of the cross-validation is visible.
 
 Inputs:
   data/processed/spatial/holdout/folds_rotated_blocks.csv  (CD_SETOR → fold per rotation)
-  data/income_metropolis_sp_census_2022_final_clean_filtered.csv  (CD_SETOR, WKT geometry)
+  data/income_sp_census_2022.csv  (CD_SETOR, WKT geometry; via config.CENSUS_CSV)
 The two key formats differ by a leading 'S' on the geometry file.
 
 Output: figures/stripe/spatial_folds.png

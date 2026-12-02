@@ -49,7 +49,10 @@ TIFF_DPI = 600   # T&F minimum for combination art (bars/boxes + text)
 
 METHOD_COLOURS = {"raw": "#d62728", "pca": "#1f77b4", "nmf": "#2ca02c"}
 METHOD_LABEL = {"raw": "Raw", "pca": "PCA", "nmf": "NMF"}
-MODEL_LABEL = {"gbr": "GBR", "et": "ETR"}
+# Same abbreviations as the manuscript's Modelling and Evaluation section,
+# so any finalist (not just GBR/ETR) gets a readable label.
+MODEL_LABEL = {"ridge": "RR", "br": "BRR", "rf": "RF", "et": "ETR",
+               "gbr": "GBR", "lightgbm": "LightGBM", "xgboost": "XGBoost"}
 X_CLIP = 1.0
 WHISKER_LO, WHISKER_HI = 5, 95
 
