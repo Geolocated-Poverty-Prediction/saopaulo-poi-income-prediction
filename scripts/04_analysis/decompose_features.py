@@ -308,7 +308,9 @@ def main() -> int:
     feats_df, feature_cols = load_features()
     print(f"Loaded {len(feats_df):,} sectors × {len(feature_cols)} POI types.")
 
-    n_runs = sum(len(r) * len(f) for r, f in grids.values()) * len(methods) * len(k_values)
+    # 'raw' runs once (fixed K = n features), not once per K in the grid.
+    n_k = sum(1 if m == "raw" else len(k_values) for m in methods)
+    n_runs = sum(len(r) * len(f) for r, f in grids.values()) * n_k
     print(f"\nRunning {n_runs} decomposition(s): "
           f"{methods} × K{k_values} × (rotations, folds) per split {grids}")
 
