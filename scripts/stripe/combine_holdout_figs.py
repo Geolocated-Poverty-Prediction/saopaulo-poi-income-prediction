@@ -150,7 +150,9 @@ def main() -> int:
         ax_r2.text((hi if hc else v) + 0.003, yi, txt, va="center", fontsize=13)
     ax_r2.set_xlabel("Held-out R²", fontsize=15)
     ax_r2.tick_params(axis="x", labelsize=15)
-    ax_r2.set_xlim(0.5, 0.8)
+    # 0.5-0.8 is the paper's range; widen only if a bar, CI or its [lo, hi]
+    # annotation (~0.12 of axis) would otherwise be clipped.
+    ax_r2.set_xlim(min(0.5, min(los) - 0.02), max(0.8, max(his) + 0.12))
     ax_r2.set_title("Held-out R²", fontsize=16)
     ax_r2.grid(True, axis="x", alpha=0.25, linestyle="-", linewidth=0.5)
     ax_r2.set_axisbelow(True)

@@ -67,6 +67,7 @@ from scripts.config import (  # noqa: E402
     CENSUS_MUNI_CODE,
     PROCESSED_DIR,
     SEED,
+    n_poi_features,
     normalize_cd_setor,
     split_grid,
 )
@@ -82,8 +83,9 @@ DEFAULT_METHODS = ["pca", "nmf", "raw"]
 # K grid mirrors Stage 04 (5/10/15/20 + 50 mid-range probe added 2026-05-15).
 DEFAULT_K_GRID = [5, 10, 15, 20, 50]
 # 'raw' has no K grid — its dimensionality is fixed at the input feature
-# count. Stage 04 writes raw outputs at this single K value.
-RAW_K = 386
+# count, which Stage 04 uses for the raw output dir (raw_K{n}). main() reads
+# it from the count matrix header (config.n_poi_features) so the two stages
+# cannot disagree; it is 386 for the committed matrix.
 
 # Default PyCaret regressor set. Trimmed 2026-05-15 from 13 → 7:
 #   Kept   : ridge, br, rf, et, gbr, lightgbm, xgboost
@@ -413,8 +415,10 @@ def main() -> int:
 
     # 'raw' is K-fixed; for any other method the K grid applies. Build the
     # per-method K list so we can size the run plan correctly.
+    raw_k = n_poi_features()
+
     def _k_values_for(method: str) -> list[int]:
-        return [RAW_K] if method == "raw" else k_values
+        return [raw_k] if method == "raw" else k_values
 
     n_folds = sum(
         len(_k_values_for(m)) * len(grids[sp][0]) * len(grids[sp][1])
@@ -424,7 +428,7 @@ def main() -> int:
     print(f"[Stage 05] {n_folds} fold-runs × {len(models)} models = "
           f"{n_folds * len(models)} model fits planned.")
     print(f"  splits: {splits}  methods: {methods}  K: {k_values} "
-          f"({'raw uses K=' + str(RAW_K) if 'raw' in methods else ''})")
+          f"({'raw uses K=' + str(raw_k) if 'raw' in methods else ''})")
     print(f"  (rotations, folds) per split: {grids}")
     print(f"  models:    {models}")
     print(f"  SEED:      {SEED}\n")

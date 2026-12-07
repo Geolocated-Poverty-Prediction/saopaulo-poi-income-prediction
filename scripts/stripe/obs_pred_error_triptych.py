@@ -62,10 +62,19 @@ VMIN_DISPLAY, VMAX_DISPLAY = 1_000.0, 25_000.0
 def _pick(pred, args):
     if args.method and args.k and args.model:
         return args.method, int(args.k), args.model
+    # Narrow the finalists by every selector given (not just --method), and
+    # refuse rather than silently plot a model that wasn't asked for.
     held = pd.read_csv(HELD)
     held = held[held["split"] == "holdout"]
     if args.method:
         held = held[held["method"] == args.method]
+    if args.k:
+        held = held[held["k"].astype(int) == int(args.k)]
+    if args.model:
+        held = held[held["model"].astype(str) == args.model]
+    if held.empty:
+        raise SystemExit(f"no held-out finalist matches method={args.method} "
+                         f"k={args.k} model={args.model} in {HELD.name}")
     top = held.sort_values("holdout_r2", ascending=False).iloc[0]
     return str(top["method"]), int(top["k"]), str(top["model"])
 
