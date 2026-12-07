@@ -34,7 +34,8 @@ Usage:
       --split trainval --method nmf --k 20 --rotation 0 --fold 0 \\
       --models lr,ridge,lightgbm
 
-  # Full sweep (slow — ~2-4 h with default models)
+  # Full sweep (slow — ~2-4 h with default models). On trainval this runs
+  # its single val stripe (rotation 0 / fold 0) only.
   python scripts/05_modeling/train_and_compare.py
 
   # Linear-only first pass to choose preprocessing (fast)
@@ -67,6 +68,7 @@ from scripts.config import (  # noqa: E402
     PROCESSED_DIR,
     SEED,
     normalize_cd_setor,
+    split_grid,
 )
 
 DECOMP_DIR = PROCESSED_DIR / "decompositions"
@@ -82,8 +84,6 @@ DEFAULT_K_GRID = [5, 10, 15, 20, 50]
 # 'raw' has no K grid — its dimensionality is fixed at the input feature
 # count. Stage 04 writes raw outputs at this single K value.
 RAW_K = 386
-DEFAULT_ROTATIONS = (0, 22, 45, 67)
-DEFAULT_FOLDS = list(range(5))
 
 # Default PyCaret regressor set. Trimmed 2026-05-15 from 13 → 7:
 #   Kept   : ridge, br, rf, et, gbr, lightgbm, xgboost
@@ -100,9 +100,11 @@ DEFAULT_FOLDS = list(range(5))
 # been part of the default set.
 #
 # `xgboost` requires the `xgboost` package (listed in environment.yml).
-# If a model cannot be fit, the fold's other models are still written
-# and the run then stops with an error (see run_one_fold), so a missing
-# package can no longer shrink the sweep silently.
+# If a model cannot be fit, the fold's other models are still written and
+# run_one_fold raises; main() logs that fold as failed, carries on with
+# the remaining folds, and exits non-zero at the end (so a missing package
+# can no longer shrink the sweep silently, but it is only reported once
+# the whole sweep has run).
 DEFAULT_MODELS = "ridge,br,rf,et,gbr,lightgbm,xgboost"
 
 # Per-model determinism kwargs — PyCaret's `create_model` forwards these
@@ -380,15 +382,18 @@ def main() -> int:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--split", default="all", help="holdout | trainval | all")
+    parser.add_argument("--split", default="all",
+                        help="holdout | trainval | all (default; = trainval only)")
     parser.add_argument("--method", default="all", help="pca | nmf | raw | all")
     parser.add_argument("--k", type=str,
                         default=",".join(str(k) for k in DEFAULT_K_GRID),
                         help="K values, comma-separated")
     parser.add_argument("--rotation", type=int, default=None,
-                        help="single rotation (0/22/45/67); default=all")
+                        help="single rotation (0/22/45/67); default = every "
+                             "rotation the split has (trainval: 0 only)")
     parser.add_argument("--fold", type=int, default=None,
-                        help="single fold (0..4); default=all")
+                        help="single fold (0..4); default = every fold the "
+                             "split has (trainval: 0 only, the val stripe)")
     parser.add_argument("--models", default=DEFAULT_MODELS,
                         help="comma-separated PyCaret model ids")
     parser.add_argument("--quiet", action="store_true",
@@ -401,8 +406,7 @@ def main() -> int:
 
     splits = DEFAULT_SPLITS if args.split == "all" else [args.split]
     methods = DEFAULT_METHODS if args.method == "all" else [args.method]
-    rotations = DEFAULT_ROTATIONS if args.rotation is None else (args.rotation,)
-    folds = DEFAULT_FOLDS if args.fold is None else (args.fold,)
+    grids = {sp: split_grid(sp, args.rotation, args.fold) for sp in splits}
     k_values = [int(x) for x in args.k.split(",") if x.strip()]
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     verbose = not args.quiet
@@ -413,21 +417,22 @@ def main() -> int:
         return [RAW_K] if method == "raw" else k_values
 
     n_folds = sum(
-        len(_k_values_for(m)) * len(rotations) * len(folds)
-        for _ in splits
+        len(_k_values_for(m)) * len(grids[sp][0]) * len(grids[sp][1])
+        for sp in splits
         for m in methods
     )
     print(f"[Stage 05] {n_folds} fold-runs × {len(models)} models = "
           f"{n_folds * len(models)} model fits planned.")
     print(f"  splits: {splits}  methods: {methods}  K: {k_values} "
           f"({'raw uses K=' + str(RAW_K) if 'raw' in methods else ''})")
-    print(f"  rotations: {rotations}  folds: {folds}")
+    print(f"  (rotations, folds) per split: {grids}")
     print(f"  models:    {models}")
     print(f"  SEED:      {SEED}\n")
 
     fold_idx = 0
     failures: list[str] = []
     for split in splits:
+        rotations, folds = grids[split]
         for method in methods:
             for k in _k_values_for(method):
                 for rot in rotations:

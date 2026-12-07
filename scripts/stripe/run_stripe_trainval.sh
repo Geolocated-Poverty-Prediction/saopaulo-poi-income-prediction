@@ -30,7 +30,8 @@ echo "Logs: $LOG_DIR"
 
 echo
 # Off-center 20° strip = the income-representative choice (~5% bias).
-# 15° (the default) lands on stripe 3 at ~48% bias, so the angle is REQUIRED.
+# 20° is also the script's default; it is passed explicitly here so the run
+# log records it. 15° (the held-out angle) lands on stripe 3 at ~48.5% bias.
 echo "=== 0/5  Build representativeness-optimised train/val split (20° strip) ==="
 python scripts/stripe/make_trainval_split.py --angle 20 2>&1 | tee "$LOG_DIR/make_split.log"
 

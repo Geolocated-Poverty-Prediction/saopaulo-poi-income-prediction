@@ -35,7 +35,7 @@ import pandas as pd  # noqa: E402
 _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
-from scripts.config import FIGURES_DIR, PROCESSED_DIR  # noqa: E402
+from scripts.config import FIGURES_DIR, MODEL_LABEL, PROCESSED_DIR  # noqa: E402
 
 import os  # noqa: E402
 MODELS_DIR = PROCESSED_DIR / "models"
@@ -50,8 +50,6 @@ OUT_TIFF = OUT.with_suffix(".tiff")
 TIFF_DPI = 600   # T&F minimum for combination art (scatter/hist + text)
 
 METHOD_LABEL = {"raw": "Raw, K=386", "pca": "PCA", "nmf": "NMF"}
-MODEL_LABEL = {"lightgbm": "LightGBM", "et": "ExtraTrees", "gbr": "GBR",
-               "rf": "RandomForest", "ridge": "Ridge", "br": "BayesianRidge"}
 
 
 def _r2(yt, yp):

@@ -26,8 +26,13 @@ Outputs land at:
     rot{angle}_fold{k}_summary.json explained variance / loss / etc.
 
 Usage:
-  # Full Stage 04 sweep — trainval split, all methods, K grid 5/10/15/20/50
+  # Full Stage 04 sweep — trainval split (its single val stripe,
+  # rotation 0 / fold 0), all methods, K grid 5/10/15/20/50
   python scripts/04_analysis/decompose_features.py
+
+  # Same as above, written out (what run_stripe_trainval.sh runs per method)
+  python scripts/04_analysis/decompose_features.py \\
+      --split trainval --method nmf --rotation 0 --fold 0
 
   # Single-K smoke test
   python scripts/04_analysis/decompose_features.py \\
@@ -61,6 +66,7 @@ from scripts.config import (  # noqa: E402
     SEED,
     SPATIAL_DIR,
     normalize_cd_setor,
+    split_grid,
 )
 
 # Split tags / methods / K values. `holdout` is the stripe-based
@@ -80,8 +86,6 @@ DEFAULT_METHODS = ["pca", "nmf", "raw"]
 # no data in the K=21..385 interval to know whether compression
 # genuinely doesn't help or whether the K grid just missed a sweet spot.
 DEFAULT_K_GRID = [5, 10, 15, 20, 50]
-ROTATIONS = (0, 22, 45, 67)
-FOLDS = list(range(5))
 ROTATION_COL = {0: "fold_rot0", 22: "fold_rot22", 45: "fold_rot45", 67: "fold_rot67"}
 
 DECOMP_DIR = PROCESSED_DIR / "decompositions"
@@ -281,7 +285,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--split", default="all",
-                        help="holdout | trainval | all (default)")
+                        help="holdout | trainval | all (default; = trainval only)")
     parser.add_argument("--method", default="all",
                         help="pca | nmf | raw | all (default)")
     parser.add_argument("--k", type=str, default=",".join(str(k) for k in DEFAULT_K_GRID),
@@ -289,27 +293,29 @@ def main() -> int:
                               f"Default {','.join(str(k) for k in DEFAULT_K_GRID)}. "
                               f"Pass a single value (e.g. '20') for a one-K run."))
     parser.add_argument("--rotation", type=int, default=None,
-                        help="single rotation (0/22/45/67) for smoke test; default = all")
+                        help="single rotation (0/22/45/67); default = every "
+                             "rotation the split has (trainval: 0 only)")
     parser.add_argument("--fold", type=int, default=None,
-                        help="single fold (0..4) for smoke test; default = all")
+                        help="single fold (0..4); default = every fold the "
+                             "split has (trainval: 0 only, the val stripe)")
     args = parser.parse_args()
 
     splits = DEFAULT_SPLITS if args.split == "all" else [args.split]
     methods = DEFAULT_METHODS if args.method == "all" else [args.method]
-    rotations = ROTATIONS if args.rotation is None else (args.rotation,)
-    folds = FOLDS if args.fold is None else (args.fold,)
+    grids = {sp: split_grid(sp, args.rotation, args.fold) for sp in splits}
     k_values = [int(x) for x in args.k.split(",") if x.strip()]
 
     feats_df, feature_cols = load_features()
     print(f"Loaded {len(feats_df):,} sectors × {len(feature_cols)} POI types.")
 
-    n_runs = len(splits) * len(methods) * len(rotations) * len(folds) * len(k_values)
+    n_runs = sum(len(r) * len(f) for r, f in grids.values()) * len(methods) * len(k_values)
     print(f"\nRunning {n_runs} decomposition(s): "
-          f"{splits} × {methods} × rot{rotations} × fold{folds} × K{k_values}")
+          f"{methods} × K{k_values} × (rotations, folds) per split {grids}")
 
     summaries = []
     for split in splits:
         split_df = load_split(split)
+        rotations, folds = grids[split]
         for method in methods:
             # 'raw' has no K grid — its dimensionality is fixed at the
             # input feature count (e.g., 386 POI types). Skip the K loop

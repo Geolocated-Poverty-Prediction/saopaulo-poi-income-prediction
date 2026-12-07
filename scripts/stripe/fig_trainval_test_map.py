@@ -9,7 +9,9 @@ Combines the held-out file (test stripes + 3 km buffer) with the single
              most income-representative of five candidate stripes
              (make_trainval_split.py); no buffer separates it from train
   * train  — the remaining ~80% of the pool
-Legend counts are computed from the split files, not hard-coded.
+Legend counts are computed from the split files (held_out.csv + the
+trainval fold column), not hard-coded; every split sector must have a
+census geometry, or the script stops rather than map/count a subset.
 
 Output:
   figures/stripe/trainval_test_map.png   (on-screen preview)
@@ -70,10 +72,15 @@ def main() -> int:
                       usecols=["CD_SETOR", "geometry"])
     geo["CD_SETOR"] = geo["CD_SETOR"].str.lstrip("S")
     m = geo.merge(held[["CD_SETOR", "role"]], on="CD_SETOR", how="inner")
+    missing = set(held["CD_SETOR"]) - set(m["CD_SETOR"])
+    if missing:
+        raise SystemExit(f"{len(missing)} split sector(s) have no census "
+                         f"geometry (e.g. {sorted(missing)[:5]}); the map and "
+                         f"legend counts would silently omit them.")
     m["geometry"] = m["geometry"].apply(wkt.loads)
     g = gpd.GeoDataFrame(m, geometry="geometry", crs=CRS_GEO).to_crs(CRS_METRIC)
 
-    counts = g["role"].value_counts().to_dict()
+    counts = held["role"].value_counts().to_dict()
     fig, ax = plt.subplots(figsize=(8, 8))
     for r in ORDER:
         sub = g[g["role"] == r]
