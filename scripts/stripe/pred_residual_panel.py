@@ -60,10 +60,19 @@ def _r2(yt, yp):
 def _pick(pred, args):
     if args.method and args.k and args.model:
         return args.method, int(args.k), args.model
+    # Narrow the finalists by every selector given (not just --method), and
+    # refuse rather than silently plot a model that wasn't asked for.
     held = pd.read_csv(HELD)
     held = held[held["split"] == "holdout"]
     if args.method:
         held = held[held["method"] == args.method]
+    if args.k:
+        held = held[held["k"].astype(int) == int(args.k)]
+    if args.model:
+        held = held[held["model"].astype(str) == args.model]
+    if held.empty:
+        raise SystemExit(f"no held-out finalist matches method={args.method} "
+                         f"k={args.k} model={args.model} in {HELD.name}")
     top = held.sort_values("holdout_r2", ascending=False).iloc[0]
     return str(top["method"]), int(top["k"]), str(top["model"])
 
@@ -156,8 +165,10 @@ def main() -> int:
     ax_r.legend(loc="upper right", fontsize=15, framealpha=0.92)
 
     mlabel = METHOD_LABEL.get(method, method)
+    # METHOD_LABEL["raw"] already carries its K, so only add K for PCA/NMF.
+    kpart = "" if method == "raw" else f", $K={k}$"
     fig.suptitle(
-        f"Held-out diagnostics ({mlabel}, $K={k}$, {MODEL_LABEL.get(model, model)})",
+        f"Held-out diagnostics ({mlabel}{kpart}, {MODEL_LABEL.get(model, model)})",
         fontsize=18, y=1.0)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=300, bbox_inches="tight", pad_inches=0.3)

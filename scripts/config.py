@@ -50,10 +50,20 @@ SPLIT_GRID: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] = {
 def split_grid(
     split: str, rotation: int | None = None, fold: int | None = None
 ) -> tuple[tuple[int, ...], tuple[int, ...]]:
-    """(rotations, folds) to run for `split`; an explicit value overrides."""
+    """(rotations, folds) to run for `split`.
+
+    An explicit `rotation` / `fold` narrows the run to that one value, but
+    must be one the split actually has: on `trainval`, fold 1 is the train
+    pool (running it would swap train and val) and rotation 22 does not
+    exist, so both are refused rather than run.
+    """
     if split not in SPLIT_GRID:
         raise ValueError(f"unknown split {split!r}; expected one of {list(SPLIT_GRID)}")
     rots, folds = SPLIT_GRID[split]
+    if rotation is not None and rotation not in rots:
+        raise ValueError(f"split {split!r} has rotations {rots}; got {rotation}")
+    if fold is not None and fold not in folds:
+        raise ValueError(f"split {split!r} has folds {folds}; got {fold}")
     return (
         rots if rotation is None else (rotation,),
         folds if fold is None else (fold,),
@@ -91,6 +101,22 @@ POI_RAW_DIR: Path = REPO_ROOT / "data" / "google_sp_sampled"
 # Processed outputs
 PROCESSED_DIR: Path = REPO_ROOT / "data" / "processed"
 FEATURES_DIR: Path = PROCESSED_DIR / "features"
+
+# Stage 02 count matrix, and the columns in it that are not POI types.
+POI_COUNTS_CSV: Path = FEATURES_DIR / "sector_poi_type_counts.csv"
+NON_FEATURE_COLS: frozenset[str] = frozenset({"CD_SETOR", "n_pois", "key"})
+
+
+def n_poi_features(path: Path = POI_COUNTS_CSV) -> int:
+    """Number of POI-type columns in the count matrix (= the raw baseline's K).
+
+    Reads only the header. Stage 04 names the raw output `raw_K{this}`, so
+    Stage 05 must use the same count rather than a hard-coded 386.
+    """
+    cols = pd.read_csv(path, nrows=0).columns
+    return sum(c not in NON_FEATURE_COLS for c in cols)
+
+
 SPATIAL_DIR: Path = PROCESSED_DIR / "spatial"
 
 # Figures — subdirectories by purpose so the folder stays navigable.

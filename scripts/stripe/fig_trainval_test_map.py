@@ -64,6 +64,12 @@ def main() -> int:
         if r["is_buffer_zone"]:
             return "buffer"
         f = fold_of.get(r["CD_SETOR"])
+        if f is None:
+            # A pool sector absent from the trainval folds file means the two
+            # split files are out of step; don't silently count it as train.
+            raise SystemExit(f"pool sector {r['CD_SETOR']} has no fold_rot0 in "
+                             f"{SPLIT_DIR / 'folds_rotated_blocks.csv'}; rerun "
+                             f"make_trainval_split.py")
         return "val" if f == 0 else "train"
 
     held["role"] = held.apply(role, axis=1)

@@ -97,7 +97,9 @@ def main() -> int:
             pd.concat(pool_chunks, ignore_index=True).to_csv(pool_out, index=False)
         else:
             chunks.append(df[COLS])
-        pd.concat(chunks, ignore_index=True).to_csv(out_path, index=False)  # resume-safe
+        # Flush after each finalist so an interrupted run keeps partial output.
+        # There is no resume: a relaunch refits every finalist and overwrites it.
+        pd.concat(chunks, ignore_index=True).to_csv(out_path, index=False)
         print(f"       {len(df):,} rows in {time.time() - t0:.1f}s")
 
     print(f"\n[stripe] wrote {out_path}")

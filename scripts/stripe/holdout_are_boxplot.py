@@ -34,7 +34,7 @@ from matplotlib.patches import Patch  # noqa: E402
 _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
-from scripts.config import FIGURES_DIR, PROCESSED_DIR  # noqa: E402
+from scripts.config import FIGURES_DIR, MODEL_LABEL, PROCESSED_DIR  # noqa: E402
 
 import os  # noqa: E402
 MODELS_DIR = PROCESSED_DIR / "models"
@@ -62,8 +62,9 @@ def _whisker_stats(values: np.ndarray) -> dict:
 
 def _row_label(r) -> str:
     m = r["method"]
-    return (f"{METHOD_LABEL[m]} ({r['model']})" if m == "raw"
-            else f"{METHOD_LABEL[m]}, K={int(r['k'])} ({r['model']})")
+    ml = MODEL_LABEL.get(str(r["model"]), str(r["model"]))
+    return (f"{METHOD_LABEL[m]} ({ml})" if m == "raw"
+            else f"{METHOD_LABEL[m]}, K={int(r['k'])} ({ml})")
 
 
 def main() -> int:

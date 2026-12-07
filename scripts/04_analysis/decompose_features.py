@@ -60,10 +60,11 @@ if str(_REPO_ROOT_PATH) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT_PATH))
 
 from scripts.config import (  # noqa: E402
-    FEATURES_DIR,
     NMF_MAX_ITER,
     PROCESSED_DIR,
     SEED,
+    NON_FEATURE_COLS,
+    POI_COUNTS_CSV,
     SPATIAL_DIR,
     normalize_cd_setor,
     split_grid,
@@ -98,11 +99,9 @@ DECOMP_DIR = PROCESSED_DIR / "decompositions"
 
 def load_features() -> tuple[pd.DataFrame, list[str]]:
     """Load the Stage 02 feature matrix (one row per SP-city sector)."""
-    df = pd.read_csv(FEATURES_DIR / "sector_poi_type_counts.csv",
-                     dtype={"CD_SETOR": str})
+    df = pd.read_csv(POI_COUNTS_CSV, dtype={"CD_SETOR": str})
     df["key"] = normalize_cd_setor(df["CD_SETOR"])
-    feature_cols = [c for c in df.columns
-                    if c not in {"CD_SETOR", "n_pois", "key"}]
+    feature_cols = [c for c in df.columns if c not in NON_FEATURE_COLS]
     return df, feature_cols
 
 
@@ -342,10 +341,19 @@ def main() -> int:
                         elif method == "raw":
                             print(f"n_features={s['n_features']}")
 
-    # Top-level summary (one row per fit)
+    # Top-level summary (one row per fit). Merge into the existing rollup,
+    # replacing only the fits this run redid: run_stripe_trainval.sh calls
+    # this script once per method, and overwriting would keep only the last.
     top = pd.json_normalize(summaries)
     top_path = DECOMP_DIR / "stage04_summary.csv"
     top_path.parent.mkdir(parents=True, exist_ok=True)
+    key = ["split", "method", "k", "rotation_deg", "fold"]
+    if top_path.exists():
+        old = pd.read_csv(top_path)
+        if set(key) <= set(old.columns):
+            redone = old.set_index(key).index.isin(top.set_index(key).index)
+            top = pd.concat([old[~redone], top], ignore_index=True)
+    top = top.sort_values(key, kind="stable").reset_index(drop=True)
     top.to_csv(top_path, index=False)
     print(f"\nWrote rollup: {top_path}")
 

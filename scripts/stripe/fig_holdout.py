@@ -24,7 +24,7 @@ import pandas as pd  # noqa: E402
 _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
-from scripts.config import FIGURES_DIR, PROCESSED_DIR  # noqa: E402
+from scripts.config import FIGURES_DIR, MODEL_LABEL, PROCESSED_DIR  # noqa: E402
 
 MODELS_DIR = PROCESSED_DIR / "models"
 # Defaults = block-CV stripe. Override via env for the train/val variant:
@@ -60,8 +60,9 @@ def main() -> int:
     labels, vals, colours, los, his, hascis = [], [], [], [], [], []
     for _, r in held.iterrows():
         m = r["method"]
-        lab = (f"{METHOD_LABEL[m]} ({r['model']})" if m == "raw"
-               else f"{METHOD_LABEL[m]}, K={int(r['k'])} ({r['model']})")
+        ml = MODEL_LABEL.get(str(r["model"]), str(r["model"]))
+        lab = (f"{METHOD_LABEL[m]} ({ml})" if m == "raw"
+               else f"{METHOD_LABEL[m]}, K={int(r['k'])} ({ml})")
         labels.append(lab)
         vals.append(float(r["holdout_r2"]))
         colours.append(METHOD_COLOURS[m])
@@ -84,7 +85,7 @@ def main() -> int:
     ax.set_yticks(y); ax.set_yticklabels(labels, fontsize=12)
     ax.set_xlabel("Held-out R²", fontsize=12)
     xmax = max(his) + 0.06
-    ax.set_xlim(min(vals) - 0.03, xmax)
+    ax.set_xlim(min(los) - 0.03, xmax)   # lower CI bounds, not just the bars
     ax.set_title("the held-out split (stripe CV): held-out R², best model per method",
                  fontsize=14)
     ax.grid(True, axis="x", alpha=0.25, linestyle="-", linewidth=0.5)
