@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Moran's I on held-out residuals (methods-paper diagnostic).
 
-Quantifies spatial autocorrelation of the held-out residuals for the
-top finalist, to back the "no systematic regional bias" claim with a
-number a reviewer can defend.
+Tests whether the held-out residuals of the top finalist are spatially
+autocorrelated, i.e. whether POI composition leaves spatially structured
+error. A significant positive I means errors cluster; lisa_residuals.py
+then locates the clusters.
 
 Residuals come from stage05_holdout_predictions_stripe.csv, keyed by
 CD_SETOR, and results are written to stage05_moran_residuals_stripe.csv.

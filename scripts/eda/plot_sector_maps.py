@@ -90,7 +90,7 @@ def load_sp_sectors(census_path: Path) -> gpd.GeoDataFrame:
     sp["CD_SETOR_key"] = normalize_cd_setor(sp["CD_SETOR"])
 
     sp["geometry"] = sp["geometry"].apply(wkt.loads)
-    # CRS per docs/data_dictionary.md: EPSG:4674 (SIRGAS 2000, geographic)
+    # CRS of the census geometry: EPSG:4674 (SIRGAS 2000, geographic)
     # — IBGE's canonical publication CRS for census sectors. For area or
     # distance calculations, reproject to EPSG:31983 (SIRGAS 2000 / UTM 23S).
     gdf = gpd.GeoDataFrame(sp, geometry="geometry", crs="EPSG:4674")

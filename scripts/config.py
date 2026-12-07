@@ -1,10 +1,10 @@
-"""Shared configuration for the Poverty_preds pipeline.
+"""Shared configuration for the São Paulo POI-income pipeline.
 
 Single source of truth for the global seed, the São Paulo municipality
-code, canonical data paths, and the `CD_SETOR` key-normalization helper.
-Every stage in `scripts/` should import from here rather than hardcoding
-these values. See `CLAUDE.md` (Methodological invariants #5) and
-`docs/methodology.md` for context.
+code, canonical data paths, shared decomposition settings, and the
+`CD_SETOR` key-normalization helper. Every stage in `scripts/` should
+import from here rather than hardcoding these values. See README.md and
+docs/DATA.md for the pipeline and data provenance.
 """
 
 from __future__ import annotations
@@ -31,6 +31,40 @@ SEED: int = 20260417
 # on this matrix; on the full 12,374-sector pool, K=5..50 converge in
 # 442-1,268 iterations. Non-convergence is an error, not a silenced warning.
 NMF_MAX_ITER: int = 5000
+
+# --------------------------------------------------------------------------
+# Spatial-split grids (Stages 04/05)
+# --------------------------------------------------------------------------
+
+# Rotations and folds each split tag actually contains. `holdout` has four
+# rotated fold columns (fold_rot0/22/45/67) with folds 0..4. `trainval` is a
+# single static val stripe encoded as fold_rot0 == 0 (val) / 1 (train), so it
+# has exactly one (rotation, fold) pair; its other "folds" would swap train
+# and val or leave val empty (see make_trainval_split.py).
+SPLIT_GRID: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] = {
+    "holdout": ((0, 22, 45, 67), (0, 1, 2, 3, 4)),
+    "trainval": ((0,), (0,)),
+}
+
+
+def split_grid(
+    split: str, rotation: int | None = None, fold: int | None = None
+) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    """(rotations, folds) to run for `split`; an explicit value overrides."""
+    if split not in SPLIT_GRID:
+        raise ValueError(f"unknown split {split!r}; expected one of {list(SPLIT_GRID)}")
+    rots, folds = SPLIT_GRID[split]
+    return (
+        rots if rotation is None else (rotation,),
+        folds if fold is None else (fold,),
+    )
+
+
+# Short model names used in paper figures (manuscript abbreviations).
+MODEL_LABEL: dict[str, str] = {
+    "ridge": "RR", "br": "BRR", "rf": "RF", "et": "ETR",
+    "gbr": "GBR", "lightgbm": "LightGBM", "xgboost": "XGBoost",
+}
 
 # --------------------------------------------------------------------------
 # Study area

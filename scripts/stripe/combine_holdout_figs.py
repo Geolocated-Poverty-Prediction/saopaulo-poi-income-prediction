@@ -36,7 +36,7 @@ from matplotlib.patches import Patch  # noqa: E402
 _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
-from scripts.config import FIGURES_DIR, PROCESSED_DIR  # noqa: E402
+from scripts.config import FIGURES_DIR, MODEL_LABEL, PROCESSED_DIR  # noqa: E402
 
 import os  # noqa: E402
 MODELS_DIR = PROCESSED_DIR / "models"
@@ -49,7 +49,8 @@ TIFF_DPI = 600   # T&F minimum for combination art (bars/boxes + text)
 
 METHOD_COLOURS = {"raw": "#d62728", "pca": "#1f77b4", "nmf": "#2ca02c"}
 METHOD_LABEL = {"raw": "Raw", "pca": "PCA", "nmf": "NMF"}
-MODEL_LABEL = {"gbr": "GBR", "et": "ETR"}
+# Same abbreviations as the manuscript's Modelling and Evaluation section,
+# so any finalist (not just GBR/ETR) gets a readable label.
 X_CLIP = 1.0
 WHISKER_LO, WHISKER_HI = 5, 95
 

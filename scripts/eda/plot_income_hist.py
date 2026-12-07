@@ -154,6 +154,22 @@ def plot_income_hist(income: np.ndarray, out_dir: Path) -> Path:
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
 
+    # Panel (a) only: keep every tick mark, but label every other one. At the
+    # 174 mm printed width the six-figure R$ values (100000/120000/140000)
+    # otherwise run into each other.
+    fig.canvas.draw()
+    lo, hi = ax_raw.get_xlim()
+    ticks = [t for t in ax_raw.get_xticks() if lo <= t <= hi]
+    texts = [
+        t.get_text()
+        for t in ax_raw.get_xticklabels()
+        if lo <= t.get_position()[0] <= hi
+    ]
+    ax_raw.set_xticks(ticks)
+    ax_raw.set_xticklabels(
+        [lab if i % 2 == 0 else "" for i, lab in enumerate(texts)]
+    )
+
     fig.tight_layout()
 
     out_dir.mkdir(parents=True, exist_ok=True)

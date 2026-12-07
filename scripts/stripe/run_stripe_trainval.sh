@@ -3,9 +3,10 @@
 # Stripe-based single train/val split — model/K selection.
 #
 # Replaces cross-validation with ONE representativeness-optimised 80/20
-# train/val split (stratified by income decile, lowest income-quantile
-# bias; no spatial buffer). Used only for K/model selection; the held-out
-# test set is byte-identical to holdout.
+# train/val split: the validation set is a single contiguous 20° stripe,
+# the lowest income-quantile bias of five equal-count candidates; no
+# spatial buffer separates it from train. Used only for model/K selection
+# and tuning; the held-out test set is byte-identical to holdout.
 #
 # Everything writes under the `trainval` tag / *_trainval filenames.
 # The committed holdout held-out split is NOT modified.
@@ -29,7 +30,8 @@ echo "Logs: $LOG_DIR"
 
 echo
 # Off-center 20° strip = the income-representative choice (~5% bias).
-# 15° (the default) lands on stripe 3 at ~48% bias, so the angle is REQUIRED.
+# 20° is also the script's default; it is passed explicitly here so the run
+# log records it. 15° (the held-out angle) lands on stripe 3 at ~48.5% bias.
 echo "=== 0/5  Build representativeness-optimised train/val split (20° strip) ==="
 python scripts/stripe/make_trainval_split.py --angle 20 2>&1 | tee "$LOG_DIR/make_split.log"
 

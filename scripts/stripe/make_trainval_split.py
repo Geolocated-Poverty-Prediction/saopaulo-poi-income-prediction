@@ -3,13 +3,14 @@
 
 Replaces cross-validation with ONE train/val split used only for K/model
 selection. The held-out test set is unchanged. The validation set is a
-single contiguous 15° stripe (~20% of the pool) — matching the held-out
-stripe geometry — chosen to be the most income-representative of the five
-candidate stripes (lowest `max_abs_pct_bias`).
+single contiguous stripe (~20% of the pool) at angle `--angle`, chosen to
+be the most income-representative of the five candidate stripes (lowest
+`max_abs_pct_bias`). The default, and the paper's choice, is --angle 20
+(~5% bias); at the held-out stripes' 15° the best candidate has ~48.5% bias.
 
 Method:
-  * Cut the training pool into 5 equal-count 15° stripes (same projection
-    as the held-out stripes).
+  * Cut the training pool into 5 equal-count stripes at `--angle` (same
+    projection formula as the held-out stripes).
   * For each candidate stripe compute `max_abs_pct_bias` (max
     |val_q / pool_q - 1| x100 over quantiles 5,10,25,50,75,90,95,99) —
     the income-representativeness gate metric — and pick the lowest-bias
@@ -50,7 +51,9 @@ DST = SPATIAL_DIR / "trainval"
 
 CRS_GEO = "EPSG:4674"
 CRS_METRIC = "EPSG:31983"
-STRIPE_ANGLE_DEG = 15.0
+# 20° is the paper's val-stripe angle (~5% income bias). The held-out
+# stripes use 15°, but at 15° the best val candidate is ~48.5% biased.
+STRIPE_ANGLE_DEG = 20.0
 N_STRIPES = 5          # 5 equal-count stripes -> val is one (~20%)
 QUANTILES = [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99]
 PRACTICAL_PCT_THRESHOLD = 10.0
@@ -66,8 +69,8 @@ def max_abs_pct_bias(val_inc: pd.Series, pool_inc: pd.Series) -> tuple[float, di
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--angle", type=float, default=STRIPE_ANGLE_DEG,
-                    help="val stripe angle in degrees (default 15, = held-out; "
-                         "20 minimises income bias)")
+                    help="val stripe angle in degrees (default 20, the "
+                         "paper's; 15 = held-out angle, ~48.5%% income bias)")
     args = ap.parse_args()
     angle = args.angle
 
@@ -130,7 +133,7 @@ def main() -> int:
         "rotation_column": "fold_rot0", "label_map": {"0": "val", "1": "train"},
         "max_abs_pct_bias": float(round(bias, 3)),
         "pct_bias_per_quantile": per_q, "buffer_m": 0,
-        "note": "Val = single contiguous 15° stripe (~20%), the most "
+        "note": f"Val = single contiguous {angle:g}° stripe (~20%), the most "
                 "income-representative of 5 candidate stripes; no buffer. "
                 "Run Stage 04/05 with --rotation 0 --fold 0 (val=fold 0).",
         "derived_from": "holdout (held-out + buffer identical)",
